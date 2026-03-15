@@ -1,0 +1,30 @@
+env: "local"
+
+session_storage: # Redis storage for sessions
+  schema: "redis://"
+  username: "user"
+  user_password: ""
+  address: "@localhost"
+  port: 6379
+  db_num: 0
+  query_params: ""
+
+user_storage: # SQL storage for users
+  address: "localhost"
+  port: 5433
+  user: "reddit_user"
+  user_password: "reddit_password"
+  db_name: "reddit_db"
+
+post_storage: # SQL storage for posts
+  address: "localhost"
+  port: 5433
+  user: "reddit_user"
+  user_password: "reddit_password"
+  db_name: "reddit_db"
+
+http_server: # http-server
+  address: "localhost:8082"
+  read_timeout: 10s
+  write_timeout: 10s
+  idle_timeout: 120s

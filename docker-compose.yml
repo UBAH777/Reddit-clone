@@ -1,0 +1,77 @@
+# docker-compose up --build
+# docker-compose down -v   (с удалением volumes)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: reddit-clone-db
+    environment:
+      POSTGRES_USER: reddit_user
+      POSTGRES_PASSWORD: reddit_password
+      POSTGRES_DB: reddit_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./Volume/:/docker-entrypoint-initdb.d/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reddit_user -d reddit_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: reddit-clone-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: reddit-clone-app
+    ports:
+      - "8080:8080"
+    environment:
+      # HTTP
+      HTTP_SERVER_ADDRESS: :8080
+      HTTP_SERVER_READ_TIMEOUT: 10s
+      HTTP_SERVER_WRITE_TIMEOUT: 10s
+      HTTP_SERVER_IDLE_TIMEOUT: 120s
+      # JWT
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      # Redis
+      SESSION_STORAGE_SCHEMA: redis://
+      SESSION_STORAGE_ADDRESS: redis
+      SESSION_STORAGE_PORT: 6379
+      SESSION_STORAGE_DB: 0
+      # User DB
+      USER_STORAGE_ADDRESS: postgres
+      USER_STORAGE_PORT: 5432
+      USER_STORAGE_USERNAME: reddit_user
+      USER_STORAGE_PASSWORD: reddit_password
+      USER_STORAGE_DB_NAME: reddit_db
+      # Post DB
+      POST_STORAGE_ADDRESS: postgres
+      POST_STORAGE_PORT: 5432
+      POST_STORAGE_USERNAME: reddit_user
+      POST_STORAGE_PASSWORD: reddit_password
+      POST_STORAGE_DB_NAME: reddit_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
